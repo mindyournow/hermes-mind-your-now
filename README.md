@@ -88,7 +88,7 @@ All tools use the Hermes toolset `mind-your-now`.
 | `myn_projects` | `list`, `get`, `move_task` |
 | `myn_planning` | `plan`, `schedule_all`, `reschedule` (live actions are user-wide mutations; `schedule_all` and `reschedule` support read-only `dryRun` candidate previews) |
 | `myn_a2a_pairing` | `pair`, `status`, `unpair`, `redeem_invite`, `ping`, `send_message`, `get_agent_card` |
-| `myn_ynab` | Budget, transaction, scheduled-transaction, analytics, connection, split, and category-management actions matching `@mind-your-now/myn` |
+| `myn_ynab` | Read-only YNAB actions matching `@mind-your-now/myn`: budget, categories, accounts, transactions list, scheduled transactions, subscriptions, analytics, and connection status. MYN accepts YNAB changes only from the signed-in app, so the tool cannot change YNAB. |
 
 **Collections, not projects:** MYN has twelve fixed collections that cannot be created or deleted. Use `myn_projects.move_task` to re-file a task; real user-named projects are planned separately.
 

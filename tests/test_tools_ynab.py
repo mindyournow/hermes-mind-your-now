@@ -106,20 +106,6 @@ CASES = [
     ({"action": "list_categories"}, "GET", "/api/v1/ynab/budget/categories"),
     ({"action": "list_budgets"}, "GET", "/api/v1/ynab/budget/budgets"),
     ({"action": "account_balances"}, "GET", "/api/v1/ynab/budget/accounts"),
-    (
-        {"action": "set_budget_amount", "categoryName": "Groceries", "amount": 200},
-        "PATCH",
-        f"/api/v1/ynab/budget/categories/{CATEGORY_ID}/budget",
-    ),
-    (
-        {
-            "action": "set_category_goal",
-            "categoryName": "Groceries",
-            "goalType": "TBD",
-        },
-        "PATCH",
-        f"/api/v1/ynab/budget/categories/{CATEGORY_ID}/goal",
-    ),
     ({"action": "goal_progress"}, "GET", "/api/v1/ynab/budget/categories"),
     ({"action": "budget_months"}, "GET", "/api/v1/ynab/budget/months"),
     (
@@ -128,89 +114,14 @@ CASES = [
         "/api/v1/ynab/budget/payees/search",
     ),
     (
-        {
-            "action": "create_transaction",
-            "accountId": "acct-1",
-            "payeeName": "Store",
-            "amount": -2,
-            "categoryName": "Groceries",
-            "date": "2026-07-25",
-        },
-        "POST",
-        "/api/v1/ynab/transactions",
-    ),
-    (
-        {
-            "action": "create_transactions_bulk",
-            "transactions": [
-                {
-                    "accountId": "acct-1",
-                    "payeeName": "Store",
-                    "amount": -2,
-                    "categoryName": "Groceries",
-                }
-            ],
-        },
-        "POST",
-        "/api/v1/ynab/transactions/bulk",
-    ),
-    (
         {"action": "list_transactions", "sinceDate": "2026-07-01"},
         "GET",
         "/api/v1/ynab/transactions",
     ),
     (
-        {"action": "update_transaction", "transactionId": TRANSACTION_ID, "memo": "Updated"},
-        "PUT",
-        f"/api/v1/ynab/transactions/{TRANSACTION_ID}",
-    ),
-    (
-        {"action": "delete_transaction", "transactionId": TRANSACTION_ID},
-        "DELETE",
-        f"/api/v1/ynab/transactions/{TRANSACTION_ID}",
-    ),
-    (
-        {
-            "action": "split_transaction",
-            "transactionId": TRANSACTION_ID,
-            "splits": [
-                {"categoryName": "Food", "amount": -0.5},
-                {"categoryName": "Home", "amount": -0.5},
-            ],
-        },
-        "PUT",
-        f"/api/v1/ynab/transactions/{TRANSACTION_ID}",
-    ),
-    (
         {"action": "scheduled_transactions"},
         "GET",
         "/api/v1/ynab/scheduled-transactions",
-    ),
-    (
-        {
-            "action": "create_scheduled_transaction",
-            "accountId": "acct-1",
-            "payeeName": "Rent",
-            "amount": -1000,
-            "frequency": "monthly",
-            "dateFirst": "2026-08-01",
-        },
-        "POST",
-        "/api/v1/ynab/scheduled-transactions",
-    ),
-    (
-        {
-            "action": "update_scheduled_transaction",
-            "transactionId": TRANSACTION_ID,
-            "memo": "Updated",
-        },
-        "PUT",
-        f"/api/v1/ynab/scheduled-transactions/{TRANSACTION_ID}",
-    ),
-    (
-        {"action": "delete_scheduled_transaction", "transactionId": TRANSACTION_ID},
-        "DELETE",
-        f"/api/v1/ynab/scheduled-transactions/{TRANSACTION_ID}",
     ),
     ({"action": "subscriptions"}, "GET", "/api/v1/ynab/subscriptions"),
     ({"action": "upcoming_bills"}, "GET", "/api/v1/ynab/scheduled"),
@@ -223,39 +134,6 @@ CASES = [
     ({"action": "spending_trends"}, "GET", "/api/v1/ynab/analytics/trends"),
     ({"action": "net_worth"}, "GET", "/api/v1/ynab/analytics/net-worth"),
     ({"action": "debt_tracking"}, "GET", "/api/v1/ynab/analytics/debt"),
-    (
-        {"action": "create_category_group", "groupName": "New Group"},
-        "POST",
-        "/api/v1/ynab/budget/category-groups",
-    ),
-    (
-        {
-            "action": "create_category",
-            "categoryName": "New Category",
-            "categoryGroupId": GROUP_ID,
-        },
-        "POST",
-        "/api/v1/ynab/budget/categories",
-    ),
-    (
-        {"action": "rename_category", "categoryName": "Old", "newName": "New"},
-        "PATCH",
-        f"/api/v1/ynab/budget/categories/{CATEGORY_ID}/details",
-    ),
-    (
-        {
-            "action": "move_category",
-            "categoryName": "Old",
-            "categoryGroupId": GROUP_ID,
-        },
-        "PATCH",
-        f"/api/v1/ynab/budget/categories/{CATEGORY_ID}/details",
-    ),
-    (
-        {"action": "rename_category_group", "groupName": "Needs", "newName": "Core"},
-        "PATCH",
-        f"/api/v1/ynab/budget/category-groups/{GROUP_ID}",
-    ),
     ({"action": "connection_status"}, "GET", "/api/v1/ynab/status"),
 ]
 
@@ -267,6 +145,22 @@ def test_each_action_uses_expected_final_method_and_path(input_data, method, pat
 
     assert observed[-1][:2] == (method, path)
     assert result["success"] is True
+
+
+def test_write_actions_are_rejected_without_an_http_call():
+    """MIN-1169: myn_ynab is read-only; a removed write action is an unknown action and sends nothing."""
+    observed = []
+
+    result = json.loads(
+        build_handler(observed)(
+            action="create_transaction", accountId="acct-1", payeeName="Store", amount=-10
+        )
+    )
+
+    assert observed == []
+    assert result["success"] is False
+    assert "Unknown action" in result["error"]
+    assert "create_transaction" not in ACTIONS
 
 
 def test_action_cases_cover_every_schema_action():
