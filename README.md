@@ -69,6 +69,22 @@ Defaults:
 
 Without `MYN_API_KEY`, the plugin still loads, but all 14 tools are hidden from the model and independently reject direct dispatch.
 
+## Sign in without an API key (MCP)
+
+The plugin's 14 `myn_*` tools always use an API key. Hermes can also connect to the Mind Your Now MCP server, `https://api.mindyournow.com/mcp`, with no API key. That is a separate connection with its own tools, and Hermes signs in to it with a device code. It needs Hermes 0.22 or later, which has `hermes mcp login`.
+
+The quickest way is **Settings → Connect a bot** in Mind Your Now: choose Hermes, then paste the prompt it makes into Hermes. The prompt carries a one-time connect code, so Hermes does every step itself. The Bots Together recipe [Hermes to Mind Your Now](https://botstogether.overdeck.ai/recipes/hermes-to-mind-your-now/) gives the same steps without a connect code.
+
+What you see:
+
+1. Hermes runs `hermes mcp login mind-your-now --flow device` and shows you a code, such as `ABCD-EFGH`, and a link. The code works for 30 minutes.
+2. If Hermes names your account, with an email of your account or a connect code, Mind Your Now sends a push to each of your devices and puts an approval card in your notifications: "Hermes Agent wants to connect to your tasks", with the code. Approve on the card only if Hermes shows the same code. `hermes mcp login` cannot name the account in its own request, so Hermes names it right after it gets the code, with `POST /api/mcp/oauth/device/hint`.
+3. If Hermes names no account, the link is the only step: open it, check that the code matches, and approve.
+4. If you deny, the sign-in stops and the Hermes log says `Device authorization failed: access_denied`.
+5. When Hermes collects its tokens, you get a card and a push: "Hermes Agent is now connected". This happens for every device sign-in, with or without a named account. If it was not you, remove the bot in **Settings → Integrations**.
+
+The card and the confirmation show the name Hermes registers with: `Hermes Agent`, unless `mcp_servers.mind-your-now.oauth.client_name` in the Hermes config sets another. Hermes keeps the MCP tokens in its own token store and refreshes them itself.
+
 ## Tool reference
 
 All tools use the Hermes toolset `mind-your-now`.
